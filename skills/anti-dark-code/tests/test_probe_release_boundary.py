@@ -77,13 +77,21 @@ class ProbeReleaseBoundary(unittest.TestCase):
             check(1)
             git("reset", "--hard", old)
             check(0)
-            env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
-            run = subprocess.run([sys.executable, str(core / "scripts/adc.py"), "release-check",
+            # Importing adc.py above ordinarily creates its own cache.
+            # Exercise the CLI on a pristine copy so we can detect any write
+            # by the release path, even when the outer suite did not use -B.
+            cli_core = root / "cli-tool"
+            shutil.copytree(CORE, cli_core, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            cli_scripts = cli_core / "scripts"
+            self.assertFalse((cli_scripts / "__pycache__").exists())
+            env = {k: v for k, v in os.environ.items()
+                   if k not in {"PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX"}}
+            run = subprocess.run([sys.executable, str(cli_scripts / "adc.py"), "release-check",
                                   "--repo", str(repo), "--tag", "missing-tag"], env=env,
                                  text=True, capture_output=True)
             self.assertEqual(run.returncode, 1, run.stderr)
             self.assertIn("tag is not present", run.stdout)
-            self.assertFalse((core / "scripts/__pycache__").exists())
+            self.assertFalse((cli_scripts / "__pycache__").exists())
             script = core / "scripts/adc.py"
             script.write_text(script.read_text(encoding="utf-8").replace(
                 'MIN_COPY_SIGNATURE_BYTES = 64', 'MIN_COPY_SIGNATURE_BYTES = 65'), encoding="utf-8")
