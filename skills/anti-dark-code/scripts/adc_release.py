@@ -207,5 +207,3 @@ def command_release_check(adc, args: argparse.Namespace) -> int:
     for item in findings["undescribed_files"]:
         print(f"ERROR changed but not described in the release notes: {item}")
     return 1
-
-

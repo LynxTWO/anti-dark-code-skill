@@ -2000,6 +2000,8 @@ def gate_definition_hash(gate: dict[str, Any]) -> str:
             "source_files", "resource_class", "cwd", "include_globs", "exclude_globs", "inherit_env", "env"
         )
     }
+    if gate.get("acceptance_evidence") is True:
+        material["acceptance_evidence"] = True
     return normalized_json_hash(material)
 
 
@@ -3307,6 +3309,7 @@ def run_gates(repo: Path, level: int, allow_exec: bool, changed_from: str | None
     failures: list[dict[str, Any]] = []
     stale: list[dict[str, Any]] = []
     outcomes: dict[str, str] = {}
+    acceptance_attestations: dict[str, list[dict[str, Any]]] = {}
     identity_refusal: str | None = None
     passed = 0
     started_all = time.monotonic()
@@ -3505,6 +3508,15 @@ def run_gates(repo: Path, level: int, allow_exec: bool, changed_from: str | None
         if exit_code == 0:
             passed += 1
             outcomes[gate_id] = "pass"
+            # Optional protocol for a reviewed test runner, not a policy or a
+            # substitute for reviewed gate behavior. Keep only bounded markers.
+            markers = []
+            for line in bounded_log(log_path) if gate.get("acceptance_evidence") is True else ():
+                match = re.fullmatch(r"ADC-ACCEPTANCE-PASS ([0-9a-f]{64}) ([1-9][0-9]{0,5})", line.strip())
+                if match:
+                    markers.append({"criterion_sha256": match[1], "passed_checks": int(match[2])})
+            if markers:
+                acceptance_attestations[gate_id] = markers
             print(f"PASS {gate_id} ({duration:.3f}s)")
             continue
 
@@ -3576,6 +3588,10 @@ def run_gates(repo: Path, level: int, allow_exec: bool, changed_from: str | None
         "duration_seconds": duration_all,
         "failures": failures,
     }
+    if any(g.get("acceptance_evidence") is True for g in gates):
+        summary["repository_id"] = compute_repository_binding(repo)["repository_id"]
+        summary["acceptance_attestations"] = acceptance_attestations
+        summary["gate_definitions"] = {item["id"]: item["definition"] for item in gate_material}
     write_json_atomic(run_dir / "summary.json", summary)
     if stale or identity_refusal is not None:
         detail = (f", refusal={identity_refusal}"
