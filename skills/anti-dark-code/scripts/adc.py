@@ -208,6 +208,7 @@ ENV_IDENTITY_NAMES = {
 MAX_GATE_ENV_VARS = 32
 MAX_GATE_ENV_VALUE_CHARS = 4096
 MAX_GATE_ENV_TOTAL_CHARS = 32768
+MAX_GATE_ACCEPTANCE_MARKERS = 64
 
 POSIX_USER_PATH_RE = re.compile(r"(?<![A-Za-z0-9])/(?:home|Users)/([^/\s`\"'<>]+)/")
 WINDOWS_USER_PATH_RE = re.compile(r"(?i)(?<![A-Za-z0-9])[A-Z]:\\Users\\([^\\\s`\"'<>]+)\\")
@@ -2815,6 +2816,33 @@ def bounded_log(path: Path, first_n: int = 16, last_n: int = 48) -> list[str]:
     return first + ["... output omitted; redacted log retained locally ..."] + list(last)
 
 
+def acceptance_markers(redacted_path: Path) -> list[dict[str, Any]]:
+    """Scan the redacted log in order, retaining duplicates for the verifier."""
+    markers: list[dict[str, Any]] = []
+    invalid: set[str] = set()
+    seen = 0
+    try:
+        with redacted_path.open("r", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                line = line.strip()
+                candidate = re.match(r"ADC-ACCEPTANCE-PASS\s+([0-9a-fA-F]{64})(?=\s|$)", line)
+                if not candidate:
+                    continue
+                seen += 1
+                if seen > MAX_GATE_ACCEPTANCE_MARKERS:
+                    # A partial list could make a duplicate look unique.
+                    return []
+                match = re.fullmatch(r"ADC-ACCEPTANCE-PASS ([0-9a-f]{64}) ([1-9][0-9]{0,5})", line)
+                if match:
+                    markers.append({"criterion_sha256": match[1], "passed_checks": int(match[2])})
+                else:
+                    # A malformed claim conflicts only with this criterion.
+                    invalid.add(candidate[1].lower())
+    except OSError:
+        return []
+    return [marker for marker in markers if marker["criterion_sha256"] not in invalid]
+
+
 def gate_popen_kwargs() -> dict[str, Any]:
     """Launch each gate in its own process group without an interactive stdin."""
     kwargs: dict[str, Any] = {"stdin": subprocess.DEVNULL}
@@ -3508,15 +3536,10 @@ def run_gates(repo: Path, level: int, allow_exec: bool, changed_from: str | None
         if exit_code == 0:
             passed += 1
             outcomes[gate_id] = "pass"
-            # Optional protocol for a reviewed test runner, not a policy or a
-            # substitute for reviewed gate behavior. Keep only bounded markers.
-            markers = []
-            for line in bounded_log(log_path) if gate.get("acceptance_evidence") is True else ():
-                match = re.fullmatch(r"ADC-ACCEPTANCE-PASS ([0-9a-f]{64}) ([1-9][0-9]{0,5})", line.strip())
-                if match:
-                    markers.append({"criterion_sha256": match[1], "passed_checks": int(match[2])})
-            if markers:
-                acceptance_attestations[gate_id] = markers
+            if gate.get("acceptance_evidence") is True:
+                markers = acceptance_markers(log_path)
+                if markers:
+                    acceptance_attestations[gate_id] = markers
             print(f"PASS {gate_id} ({duration:.3f}s)")
             continue
 
