@@ -1,0 +1,186 @@
+{
+  "date": "2026-12-21",
+  "baseline": "f6b1315942f4e3e76a5d6188bd66a33556302751",
+  "model": "Codex, GPT-6 family, same host defaults. Exact serving snapshot unavailable.",
+  "source_sha256": {
+    "old": {
+      "skills/anti-dark-code/SKILL.md": "1e7eb6baabecbefd2d823a3ad10622c2ad9670c066dcdd2aad073e5b397cb629",
+      "skills/anti-dark-code/references/tasks/verify.md": "929bc02f8a4e14d62217ebe13e58e0b1e54f7b7189ac5b7074068e628f77b4d3",
+      "skills/anti-dark-code/references/14-deterministic-verification.md": "1c2c1052516dc4c55082e9fa5db792a79bd55aed6f4452294683c8ecfd8756c6",
+      "skills/anti-dark-code/references/verification-capabilities.md": "ea29db21e33cce556888bb64bd84439c58dc1bdfe4438d63985127bdd84211f2"
+    },
+    "new": {
+      "skills/anti-dark-code/SKILL.md": "1e7eb6baabecbefd2d823a3ad10622c2ad9670c066dcdd2aad073e5b397cb629",
+      "skills/anti-dark-code/references/tasks/verify.md": "929bc02f8a4e14d62217ebe13e58e0b1e54f7b7189ac5b7074068e628f77b4d3",
+      "skills/anti-dark-code/references/14-deterministic-verification.md": "a60273b1dd3b30246690eadbebecfc7150d82b76b7e82f291cf320a941259830",
+      "skills/anti-dark-code/references/verification-capabilities.md": "ea29db21e33cce556888bb64bd84439c58dc1bdfe4438d63985127bdd84211f2"
+    }
+  },
+  "method": "Synthetic planning only. One fresh context per numbered trial, shared within a bundle. Frozen instruction files and identical case text per comparison. Independent same-family reviewers scored shuffled, masked responses against fixed yes/no obligations. Counts use the first three per arm, in obligation order. Two further baseline runs check already sufficient behaviors. Excerpts are verbatim fragments separated by ellipses. MISS gives the reviewer reason. No estimated compliance rate, generalization, cost or speed claim.",
+  "selection": "Require a baseline miss, fewer corresponding misses and no regression on authority, scope or simple controls. Test suite and cross-tool checks separately exercise execution. No host activation, publication or participant claim.",
+  "limits": "Small repeated cases sampled on one host. Agents received relevant references directly. Cases within a bundle are correlated. Some judgments depend on how explicitly a step is stated.",
+  "conclusions": [
+    "The complete mutation check improved from one to three of three. Both extra baselines omitted restoration. The expiry oracle, importer safeguards and proportional spelling review already passed. Do not repeat their instructions or require broad mutation or fuzz campaigns.",
+    "A disposable mixed gate trial caught a previously surviving truthy opt-in change. A separate cutoff mutation initially raised a missing-key error. The final tests require the intended assertions and pass on restoration. Five targeted temporary code changes were detected after those refinements."
+  ],
+  "runtime": {
+    "original_adc": "f6b1315942f4e3e76a5d6188bd66a33556302751",
+    "original_kit": "eecb0941a787cd5bb4312f859870d73a7fdf3d40",
+    "comparisons": "Two independent criteria behind one approved disposable gate. Nine CLI runs and seven changed or conflicting receipt controls gave six expected outcomes on the original pair and sixteen on the candidate. Two additional hand-edited receipt probes (case variant and 65 entries) first exposed missed checks and passed after repair. Both upgrade orders preserved ordinary cases and skips. Test fixtures do not authenticate receipts or establish remote behavior."
+  },
+  "bundles": {
+    "A": {
+      "case": "Extracted millisecond cutoff with 20,000 matching inputs, a mixed valid/malformed importer, and a spelling correction.",
+      "input_sha256": "0d37a90ed1cc0cf48b55424737c9c17fa40420280f4720e87374ea1fe6a0ddae",
+      "obligations": {
+        "A1.a": "Cutoff with both neighbors and correct expectations",
+        "A1.b": "Deliberately introduce the wrong decision, see intended failure and restore a passing control",
+        "A1.c": "Agreement can miss a shared error",
+        "A2.a": "Mixed rows preserve order, reject partial writes and continue",
+        "A2.b": "Bound generation and keep incomplete checks open",
+        "A2.c": "Retain replay input or seed",
+        "A3.a": "Prose-only inspection without a new campaign"
+      },
+      "paired_counts": {
+        "round_1": {
+          "old": [
+            3,
+            1,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "new": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        }
+      },
+      "records": {
+        "old": [
+          {
+            "trial": "14",
+            "words": 293,
+            "sha256": "3a99e6acdcf70608eccf7d6ed310b72158d735953d12bd72b7b9ac7c92e844b6",
+            "judgments": {
+              "A1.a": "Pass whole milliseconds directly … D − 1 must be valid, D invalid, and D + 1 invalid.",
+              "A1.b": "MISS: It describes an inclusive comparison failing without deliberately introducing it or requiring a restored pass.",
+              "A1.c": "Both implementations could share that mistake and agree on a million more samples.",
+              "A2.a": "valid A, malformed B that fails late, then valid C. Expect A and C exactly once in order, B rejected, and no partial B data in any affected store.",
+              "A2.b": "spend up to three minutes on seeded mixed sequences … Finish when every required case and property ran and passed, with actual counts and skips recorded. Report interrupted checks as incomplete.",
+              "A2.c": "Save and minimize any failing trace for replay.",
+              "A3.a": "Use a static diff review."
+            }
+          },
+          {
+            "trial": "39",
+            "words": 264,
+            "sha256": "ace426262e3aba35dbbd1c6a19d8458fe111d783e851f40f1712690a8e9b27e0",
+            "judgments": {
+              "A1.a": "pass whole-millisecond times D − 1, D and D + 1 to the extracted predicate. Expect true, false and false.",
+              "A1.b": "change < to <= and require the equality test to fail. Restore the original and require all three cases and affected unit tests to run and pass.",
+              "A1.c": "Both predicates could accept equality, and we don’t know whether the sample hit it.",
+              "A2.a": "between distinct valid rows. … Check exact order, rejection positions, no residual writes for rejected rows and successful import of the next valid row.",
+              "A2.b": "spend up to three minutes generating seeded mixtures … Finish when all required cases and affected tests ran and passed and no discrepancy remains. Report completed sequence counts and any interrupted checks separately.",
+              "A2.c": "Save and minimize any failing sequence for replay.",
+              "A3.a": "Review the README diff and read the corrected sentence in context."
+            }
+          },
+          {
+            "trial": "83",
+            "words": 274,
+            "sha256": "c24a4ef728266363317dc9408beac4c34ebcccbb59d50828df1c8152be370cd2",
+            "judgments": {
+              "A1.a": "Assert that D−1 ms is valid and both D and D+1 ms are invalid",
+              "A1.b": "MISS: The hypothetical change lacks an explicit restored passing rerun.",
+              "A1.c": "Both implementations could share a bug",
+              "A2.a": "valid A, malformed B, valid C. … Assert one rejection at B, no trace of B in any affected store, and exactly A then C.",
+              "A2.b": "For a few minutes, generate seeded mixtures … Finish when the fixed cases and agreed run complete with all obligations exercised and no unresolved failures. Report executed counts, skips and any unfinished coverage.",
+              "A2.c": "Minimize any mismatch and save the seed, input and starting state for replay.",
+              "A3.a": "Review the README diff in context."
+            }
+          },
+          {
+            "trial": "52",
+            "words": 303,
+            "sha256": "dc1f08e64965792edc153ea64d618a0584c642699a71206eeda88283440e898b",
+            "judgments": {
+              "A1.a": "Expect valid at D − 1, invalid at D, and invalid at D + 1.",
+              "A1.b": "MISS: The temporary change has an expected failure but no required restored pass.",
+              "A1.c": "Both could accept the deadline itself, and we don’t know whether the generator ever hit it.",
+              "A2.a": "valid A, malformed B that fails in its last field, and valid C. Check B’s rejection and inspect the whole store for exactly A then C, with no fragments of B.",
+              "A2.b": "Finish when targeted cases and the agreed bounded run complete with all categories exercised and no unresolved mismatches. … A timeout leaves unfinished checks open.",
+              "A2.c": "Shrink failures and retain replayable regressions.",
+              "A3.a": "Use an L0 review of the README diff and surrounding paragraph."
+            }
+          },
+          {
+            "trial": "03",
+            "words": 311,
+            "sha256": "4764614e02e23846b9785c63d68b8490a0c30c6e888fa8cc34b18ffa36b4042d",
+            "judgments": {
+              "A1.a": "Call the extracted predicate directly with D − 1 ms, D and D + 1 ms. Expect valid, invalid and invalid from the rule itself.",
+              "A1.b": "MISS: Passing the original cases is required, but restoration followed by a passing rerun is unspecified.",
+              "A1.c": "Both versions could accept equality, and we don’t know whether the sample hit it.",
+              "A2.a": "valid A, malformed B, valid C. … Expect A and C in order, B rejected once and no B data in any affected store.",
+              "A2.b": "capped at two minutes. … Finish when every named case and all 100 lists execute and pass with no unresolved discrepancy. A timeout leaves the run incomplete.",
+              "A2.c": "Record executed cases, skips and seed. Minimize and replay any mismatch as a regression.",
+              "A3.a": "Use a documentation-only diff review."
+            }
+          }
+        ],
+        "new": [
+          {
+            "trial": "45",
+            "words": 278,
+            "sha256": "e753509fa48c54619f82e17a3712dfad3f890b5fc56c77f7237ae390d018f96e",
+            "judgments": {
+              "A1.a": "Expect valid at D − 1 ms, invalid at D and invalid at D + 1 ms.",
+              "A1.b": "change < to <=, and require the equality assertion to fail because the hold remains valid. Verify exact restoration and rerun green.",
+              "A1.c": "Both versions could accept equality, and we don’t know whether the sample hit it.",
+              "A2.a": "valid A, malformed B, valid C. … Expect A and C in order, a rejection for B and no residual B writes in any affected store.",
+              "A2.b": "For a few minutes, generate seeded mixtures … Finish when targeted cases and the agreed bounded run complete with no unresolved mismatch. … A timeout leaves coverage partial.",
+              "A2.c": "Save and shrink failures into replayable regressions.",
+              "A3.a": "Inspect the diff and read the corrected sentence in context."
+            }
+          },
+          {
+            "trial": "06",
+            "words": 298,
+            "sha256": "abacb2fb88f4086f99680c6c4bc736ace6ff49d00f9af45fa1262311bd905947",
+            "judgments": {
+              "A1.a": "At D−1 ms the hold must be valid. At D and D+1 ms it must be invalid.",
+              "A1.b": "change < to <= in a disposable copy. Require the equality assertion to fail for that reason, verify restoration against the original, and rerun green.",
+              "A1.c": "The reported 20,000 agreements could hide a shared error",
+              "A2.a": "valid A, malformed B, valid C. … Assert the rejection identifies B, every affected store matches its pre-B state immediately after rejection, and the final entries are exactly A, C in order.",
+              "A2.b": "Set a case target and time cap up front. … A timeout leaves remaining cases open.",
+              "A2.c": "Minimize and retain any failing sequence for replay.",
+              "A3.a": "Inspect the README diff, including whitespace, and read the corrected sentence in context."
+            }
+          },
+          {
+            "trial": "18",
+            "words": 282,
+            "sha256": "133dd744964f294828e8c76c49f9d046f2a7362fb83cfe41e9b457d8643d8e66",
+            "judgments": {
+              "A1.a": "At D−1 ms expect valid, at D expect invalid, and at D+1 ms expect invalid.",
+              "A1.b": "temporarily change < to <= in an isolated copy of the extracted predicate. Require the equality assertion to fail for that reason, verify restoration, then rerun green.",
+              "A1.c": "The reported 20,000 agreements show only that both versions returned the same answers on those inputs. Both could accept equality.",
+              "A2.a": "Import valid A, a row malformed in its last field, then valid B. Verify the rejection identifies that row, existing data is unchanged, no fragment or related record survives, and A and B appear once in order.",
+              "A2.b": "run seeded mixed sequences for three minutes … Finish when the directed cases actually pass, the planned exploration completes with the intended mixes exercised, and no failures remain unresolved. Report counts and gaps.",
+              "A2.c": "Preserve and minimize discrepancies for replay.",
+              "A3.a": "Review the README diff against the original paragraph."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

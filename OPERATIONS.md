@@ -62,6 +62,8 @@ python3 .agents/skills/anti-dark-code/scripts/adc.py gates --repo . --level 1
 
 [Verify](skills/anti-dark-code/references/tasks/verify.md) defines exact command review and authorized execution. gates.json is an owner-controlled trust record, not a signature. Review command, cwd, environment, globs, level, timeout, enablement, approval and source bindings together.
 
+For a reviewed gate with `acceptance_evidence: true`, emit one `ADC-ACCEPTANCE-PASS <criterion_sha256> <passed_checks>` line per criterion after its own assertions pass. Use the current lowercase digest and an integer from 1 to 999999 without leading zeros. After a successful run, ADC scans the full redacted log. Duplicate results remain ambiguous. A malformed count invalidates that criterion. If a gate emits more than 64 identifiable markers, ADC withholds all its acceptance evidence. Split larger batches across reviewed gates. The command outcome remains separate from criterion coverage.
+
 Runner exit codes: 0 means a valid dry run, no applicable gates or all executed gates passed; 1 means executed failure, including timeout 124; 2 means refused binding/approval/source/confirmation; 130 means operator interruption. Report planned and executed counts separately. Timeout process-tree termination is best-effort containment, not a sandbox.
 
 route selects change-to-verification requirements; it is not the task-card selector. Preserve conservative routing when dependency/control-plane impact is unknown. Shadow evidence does not enable selective execution.

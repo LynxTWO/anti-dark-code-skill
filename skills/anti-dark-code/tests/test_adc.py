@@ -333,6 +333,73 @@ class AntiDarkCodeToolsTests(unittest.TestCase):
             }],
         }), encoding="utf-8")
 
+    def marker_gate_summary(self, program: str, expected_exit: int = 0, *,
+                            with_opted_in_peer: bool = False, **options: object) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            self.gate_repo(repo, [sys.executable, "-c", program], 10)
+            config_path = repo / ".agents/skills/anti-dark-code/calibration/gates.json"
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+            config["gates"][0].update(options)
+            if with_opted_in_peer:
+                config["gates"].append(dict(config["gates"][0], id="peer", acceptance_evidence=True))
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                result = adc.run_gates(repo, 0, True, None, False)
+            self.assertEqual(result, expected_exit)
+            summary = next((repo / ".anti-dark-code/runs").glob("*/summary.json"))
+            return json.loads(summary.read_text(encoding="utf-8"))
+
+    def test_acceptance_markers_include_middle_lines_and_preserve_duplicates(self) -> None:
+        first, middle = "a" * 64, "b" * 64
+        summary = self.marker_gate_summary(
+            f"print('ADC-ACCEPTANCE-PASS {first} 1')\n"
+            "print('detail\\n' * 20)\n"
+            f"print('ADC-ACCEPTANCE-PASS {middle} 999999')\n"
+            f"print('ADC-ACCEPTANCE-PASS {first} 2')\n"
+            "print('detail\\n' * 50)", acceptance_evidence=True)
+        self.assertEqual(summary["acceptance_attestations"], {"injected": [
+            {"criterion_sha256": first, "passed_checks": 1},
+            {"criterion_sha256": middle, "passed_checks": 999999},
+            {"criterion_sha256": first, "passed_checks": 2},
+        ]})
+
+    def test_acceptance_markers_overflow_withholds_the_entire_gate_evidence(self) -> None:
+        program = "for i in range(64): print(f'ADC-ACCEPTANCE-PASS {i:064x} 1')"
+        summary = self.marker_gate_summary(program, acceptance_evidence=True)
+        self.assertEqual(len(summary["acceptance_attestations"].get("injected", [])), 64)
+        summary = self.marker_gate_summary(
+            program + "\nprint('ADC-ACCEPTANCE-PASS', '0' * 64, 1)", acceptance_evidence=True)
+        self.assertEqual(summary["acceptance_attestations"], {})
+        self.assertEqual(summary["outcomes"], {"injected": "pass"})
+
+    def test_acceptance_markers_malformed_counts_do_not_hide_ambiguity(self) -> None:
+        first, second = "a" * 64, "b" * 64
+        for count in ("0", "01", "1000000", "1 extra"):
+            with self.subTest(count=count):
+                summary = self.marker_gate_summary(
+                    f"print('ADC-ACCEPTANCE-PASS {first} {count}')\n"
+                    f"print('ADC-ACCEPTANCE-PASS {first} 1')\n"
+                    f"print('ADC-ACCEPTANCE-PASS {second} 1')", acceptance_evidence=True)
+                self.assertEqual(summary["acceptance_attestations"], {"injected": [
+                    {"criterion_sha256": second, "passed_checks": 1}]})
+
+    def test_acceptance_markers_require_opt_in_success_and_redacted_output(self) -> None:
+        program = "print('ADC-ACCEPTANCE-PASS', 'c' * 64, 1)"
+        for options in ({}, {"acceptance_evidence": "true"}):
+            summary = self.marker_gate_summary(program, **options)
+            self.assertNotIn("acceptance_attestations", summary)
+            mixed = self.marker_gate_summary(program, with_opted_in_peer=True, **options)
+            self.assertEqual(set(mixed["acceptance_attestations"]), {"peer"})
+        failed = self.marker_gate_summary(
+            program + "\nraise SystemExit(3)", expected_exit=1, acceptance_evidence=True)
+        self.assertEqual(failed["acceptance_attestations"], {})
+        redacted = self.marker_gate_summary(
+            "import os; print('ADC-ACCEPTANCE-PASS', os.environ['ADC_TEST_MODE'], 1)",
+            acceptance_evidence=True, env={"ADC_TEST_MODE": "c" * 64})
+        self.assertEqual(redacted["acceptance_attestations"], {})
+        self.assertNotIn("c" * 64, json.dumps(redacted))
+
     def test_execution_requires_literal_boolean_owner_confirmation(self) -> None:
         """Truthy JSON values cannot grant permission to launch a command."""
         cases = [

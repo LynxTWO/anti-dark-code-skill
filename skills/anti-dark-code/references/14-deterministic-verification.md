@@ -16,6 +16,8 @@ Use the existing [machine catalog](../assets/verification-capabilities.json) for
 
 A narrow task may assess an explicit subset; label it scoped and do not call it a complete repository plan. [Capability index](verification-capabilities.md) and [repo profiles](repo-verification-profiles.md) are optional interpretation aids. Open specialist detail only for selected risks or unresolved dispositions. Suggestions do not authorize dependency installation.
 
+When comparing implementations of a consequential rule, test its boundaries against the requirement. If both could share a mistake and detection is uncertain, plan one isolated [mutation](specialist-mutation-restoration.md). Require a passing control, failure of the intended assertion for the predicted reason, verified restoration and a passing rerun. A timeout or unrelated failure leaves detection unproven.
+
 Statuses remain `selected`, `candidate`, `deferred`, `not_applicable`. Keep planned/selected/configured/executed/passed separate in reports; no executed tests means no tested result.
 
 ## Configure and verify the selected work
