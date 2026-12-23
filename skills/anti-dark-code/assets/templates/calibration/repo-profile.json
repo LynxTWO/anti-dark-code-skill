@@ -8,6 +8,7 @@
     "files_seen": 0,
     "files_scanned_for_indicators": 0,
     "scan_limit": 0,
+    "requested_exclusions": [],
     "ignored_directories": []
   },
   "repo_types": [],
