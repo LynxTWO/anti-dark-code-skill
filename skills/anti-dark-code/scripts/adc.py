@@ -2114,6 +2114,8 @@ def merge_gate_suggestions(
         if "#scripts." in command_source:
             current_package_sources[command_source] = gate_id
         proposal = dict(command)
+        # Only the owner can opt in. Discovery never supplies acceptance policy.
+        proposal.pop("acceptance_evidence", None)
         proposal["enabled"] = False
         proposal["review_status"] = "proposed"
         proposal["notes"] = "Review command behavior, machine cost, external reach, and changed-slice globs before approving."
@@ -2130,6 +2132,9 @@ def merge_gate_suggestions(
                 })
             continue
 
+        # Compare the discovered definition under the same owner policy.
+        if existing.get("acceptance_evidence") is True:
+            proposal["acceptance_evidence"] = True
         old_hash = gate_definition_hash(existing)
         new_hash = gate_definition_hash(proposal)
         if old_hash != new_hash:
@@ -4620,6 +4625,7 @@ def command_bootstrap(args: argparse.Namespace) -> int:
         allow_unsafe_source=args.allow_unsafe_source,
         accept_unbound_calibration=args.accept_unbound_calibration,
         rebind_calibration=args.rebind_calibration,
+        expect_core_digest=getattr(args, "expect_core_digest", None),
     )
     if not args.apply:
         profile = probe_repo(

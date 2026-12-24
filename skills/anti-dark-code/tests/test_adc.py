@@ -1312,6 +1312,53 @@ class AntiDarkCodeToolsTests(unittest.TestCase):
             self.assertEqual(lint_gate2["review_status"], "proposed")
             self.assertFalse(config2["execution_policy"]["owner_confirmed_safe_to_execute"])
 
+    def test_replanning_preserves_acceptance_gate_approval_only_until_script_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            package = repo / "package.json"
+            package.write_text('{"scripts":{"lint":"eslint src"}}', encoding="utf-8")
+            cal = repo / ".agents" / "skills" / "anti-dark-code" / "calibration"
+            self.bind_calibration(repo, cal)
+            args = argparse.Namespace(repo=str(repo), write=True, json=False, no_gate_suggestions=False)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(adc.command_plan(args), 0)
+            path = cal / "gates.json"
+            config = adc.read_json(path)
+            gate, = config["gates"]
+            original = adc.gate_definition_hash(gate)
+            gate.update(acceptance_evidence=True, enabled=True, review_status="approved")
+            approved = adc.gate_definition_hash(gate)
+            self.assertNotEqual(approved, original)
+            config["execution_policy"]["owner_confirmed_safe_to_execute"] = True
+            path.write_text(json.dumps(config), encoding="utf-8")
+            before = path.read_bytes()
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(adc.command_plan(args), 0)
+            self.assertEqual(path.read_bytes(), before)
+
+            package.write_text('{"scripts":{"lint":"eslint src --max-warnings=0"}}', encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(adc.command_plan(args), 0)
+            updated = adc.read_json(path)
+            changed, = updated["gates"]
+            self.assertEqual(changed["previous_definition_sha256"], approved)
+            self.assertNotEqual(changed["source_definition_sha256"], gate["source_definition_sha256"])
+            self.assertFalse(changed["enabled"])
+            self.assertEqual(changed["review_status"], "proposed")
+            self.assertFalse(updated["execution_policy"]["owner_confirmed_safe_to_execute"])
+
+    def test_discovery_cannot_opt_a_gate_into_acceptance_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            self.bind_calibration(repo, repo / ".agents" / "skills" / "anti-dark-code" / "calibration")
+            command = {"id": "lint", "argv": ["eslint", "src"], "acceptance_evidence": True}
+            path, _ = adc.merge_gate_suggestions(repo, {"exact_commands": [command]})
+            gate, = adc.read_json(path)["gates"]
+            self.assertNotIn("acceptance_evidence", gate)
+            self.assertFalse(gate["enabled"])
+            self.assertEqual(gate["review_status"], "proposed")
+
     def test_repo_owned_source_bound_gate_survives_profile_refresh_until_sources_change(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
@@ -1554,6 +1601,25 @@ class AntiDarkCodeToolsTests(unittest.TestCase):
             self.assertEqual(preview_path, gate_path)
             self.assertEqual(changes, 1)
             self.assertEqual(gate_path.read_bytes(), before)
+
+    def test_bootstrap_honors_the_expected_core_digest_before_writing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self.copy_clean_skill(Path(tmp) / "source")
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            digest = adc.core_digest(adc.managed_source_files(source))
+            args = ["bootstrap", "--repo", str(repo), "--source-skill", str(source),
+                    "--hosts", "none", "--expect-core-digest"]
+            for expected, matches in (("0" * 64, False), (digest, True)):
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(adc.main([*args, expected]), 0)
+                    plan, _ = json.JSONDecoder().raw_decode(output.getvalue())
+                    self.assertIs(plan["blocked"], not matches)
+                    self.assertIs(plan["source_provenance"]["digest_expected_match"], matches)
+                    self.assertEqual(list(repo.iterdir()), [])
+            with self.assertRaisesRegex(SystemExit, "does not match the expected release digest"):
+                adc.main([*args, "0" * 64, "--apply"])
+            self.assertEqual(list(repo.iterdir()), [])
 
     def test_bootstrap_dry_run_surfaces_gate_reset_without_writing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -2423,6 +2489,28 @@ class AntiDarkCodeToolsTests(unittest.TestCase):
             )
             self.assertEqual(paths, [])
             self.assertTrue(any("immutable" in item for item in errors), errors)
+
+    def test_fresh_install_allows_read_only_planning_without_defaulting_legacy_scope(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self.copy_clean_skill(Path(tmp) / "source")
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            adc.install_skill(repo, source, apply=True, force=False, hosts="none")
+            path = repo / ".agents/skills/anti-dark-code/calibration/repo-profile.json"
+            initial = path.read_bytes()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(adc.main(["plan", "--repo", str(repo)]), 0)
+            self.assertEqual(path.read_bytes(), initial)
+
+            legacy = adc.probe_repo(repo, exclude=["generated"])
+            del legacy["scan"]["requested_exclusions"]
+            path.write_text(json.dumps(legacy), encoding="utf-8")
+            before = path.read_bytes()
+            adc.install_skill(repo, source, apply=True, force=False, hosts="none")
+            with contextlib.redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(adc.main(["plan", "--repo", str(repo)]), 2)
+            self.assertIn("saved scan scope is unknown", error.getvalue())
+            self.assertEqual(path.read_bytes(), before)
 
     def test_fresh_install_creates_matching_repo_binding(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
